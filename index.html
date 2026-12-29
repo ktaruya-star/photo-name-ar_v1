@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width,initial-scale=1,
+        maximum-scale=1,user-scalable=no">
+
+  <title>集合写真 名前AR試作</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: system-ui, sans-serif;
+    }
+
+    #help {
+      position: fixed;
+      z-index: 100;
+      left: 0;
+      right: 0;
+      top: 0;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.93);
+      color: #111;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    #start {
+      font-size: 16px;
+      padding: 9px 18px;
+      margin-top: 6px;
+    }
+
+    a-scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+    }
+
+    a-scene canvas {
+      background: transparent !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="help">
+    <b>集合写真・名前表示 試作品</b>
+    <br>
+    「カメラを起動」を押し、壁の写真全体を映してください。
+    <br>
+    <button id="start">カメラを起動</button>
+    <span id="status">準備中</span>
+  </div>
+
+  <a-scene
+    mindar-image="
+      imageTargetSrc: ./targets.mind;
+      autoStart: false;
+      uiLoading: no;
+      uiScanning: no;
+      uiError: no;
+      maxTrack: 1
+    "
+    color-space="sRGB"
+    renderer="
+      alpha: true;
+      colorManagement: true;
+      physicallyCorrectLights: true
+    "
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+
+    <a-assets>
+      <img id="overlay" src="./assets/names-overlay.png">
+    </a-assets>
+
+    <a-camera
+      position="0 0 0"
+      look-controls="enabled: false">
+    </a-camera>
+
+    <a-entity mindar-image-target="targetIndex: 0">
+
+      <a-plane
+        src="#overlay"
+        position="0 0 0"
+        width="1"
+        height="0.5628"
+        material="
+          transparent: true;
+          alphaTest: 0.01;
+          side: double
+        ">
+      </a-plane>
+
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+    const scene = document.querySelector("a-scene");
+    const status = document.getElementById("status");
+    const startButton = document.getElementById("start");
+
+    startButton.addEventListener("click", async () => {
+      try {
+        status.textContent = "カメラを起動しています…";
+
+        await scene.systems["mindar-image-system"].start();
+
+        status.textContent = "写真を探しています";
+        startButton.disabled = true;
+
+      } catch (e) {
+        status.textContent = "起動できません: " + e.message;
+      }
+    });
+
+    scene.addEventListener("arReady", () => {
+      status.textContent = "写真を探しています";
+    });
+
+    scene.addEventListener("arError", (e) => {
+      status.textContent = "ARエラーが発生しました";
+      console.error("AR Error:", e);
+    });
+
+    scene.addEventListener("targetFound", () => {
+      status.textContent = "写真を認識しました";
+    });
+
+    scene.addEventListener("targetLost", () => {
+      status.textContent = "写真を探しています";
+    });
+  </script>
+
+</body>
+</html>
